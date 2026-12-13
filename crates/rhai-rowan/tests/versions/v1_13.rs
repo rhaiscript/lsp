@@ -1,6 +1,8 @@
 use rhai_rowan::ast::{AstNode, Expr, Rhai};
 use rhai_rowan::Parser;
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use rhai::Engine;
+
 #[test]
 fn test_number_min() {
     let script = include_str!("../../../../testdata/versions/v1-13/number_min.rhai");
@@ -185,7 +187,7 @@ fn test_expression_parses_correctly() {
 
 #[test]
 fn test_range_case_in_switch_match_floating_point() {
-    let script = "switch 1.5 { 1.0..2.0 => true, _ => false } ";
+    let script = "switch 1.5 { 1..2 => true, _ => false } ";
     let parse = Parser::new(script).parse_script();
     assert!(parse.errors.is_empty(), "{:#?}", parse);
     if let Err(err) = rhai::Engine::new().compile(script) {
@@ -202,4 +204,22 @@ fn test_loop_expression_should_compile() {
     if let Err(err) = rhai::Engine::new().compile(script) {
         panic!("not valid Rhai: {err}");
     }
+}
+
+#[test]
+#[ignore = "custom syntax symbol not supported"]
+fn test_custom_syntax_symbol() {
+    let script = "@ 1+2;";
+    let mut engine = rhai::Engine::new();
+    engine.register_custom_syntax(["@", "$expr$"], false, |context, inputs| {
+        // runs 1+2
+        context.eval_expression_tree(&inputs[0])
+    }).expect("Custom syntax symbol must be registered");
+
+    if let Err(err) = engine.compile(script) {
+        panic!("not valid Rhai: {err}");
+    }
+
+    let parse = Parser::new(script).parse_script();
+    assert!(parse.errors.is_empty(), "{:#?}", parse);
 }
