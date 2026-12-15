@@ -1,7 +1,6 @@
 use rhai_rowan::ast::{AstNode, Expr, Rhai};
 use rhai_rowan::Parser;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use rhai::Engine;
 
 #[test]
 fn test_number_min() {
@@ -222,4 +221,30 @@ fn test_custom_syntax_symbol() {
 
     let parse = Parser::new(script).parse_script();
     assert!(parse.errors.is_empty(), "{:#?}", parse);
+}
+
+#[test]
+fn test_op_assign_to_bit_flags_shape() {
+    let parse = Parser::new("x[0] |= true; x[1..3] += 1; x[1..=3] = 7;").parse_script();
+    assert!(parse.errors.is_empty(), "{:#?}", parse);
+    let rhai = Rhai::cast(parse.into_syntax()).unwrap();
+    use rhai_rowan::syntax::SyntaxKind::*;
+    // (assignment op, range op inside `[..]`; None = plain bit index)
+    let expected = [
+        (OP_OR_ASSIGN, None),
+        (OP_ADD_ASSIGN, Some(OP_RANGE)),
+        (OP_ASSIGN, Some(OP_RANGE_INCLUSIVE)),
+    ];
+    assert_eq!(rhai.statements().count(), expected.len());
+    for (stmt, (assign_op, range_op)) in rhai.statements().zip(expected) {
+        let Some(Expr::Binary(assign)) = stmt.item().and_then(|i| i.expr()) else { panic!("{stmt:#?}") };
+        let Some(Expr::Index(target)) = assign.lhs() else { panic!("{assign:#?}") };
+        assert_eq!(assign.op_token().unwrap().kind(), assign_op);
+        let actual_range_op = match target.index() {
+            Some(Expr::Lit(_)) => None,
+            Some(Expr::Binary(range)) => range.op_token().map(|t| t.kind()),
+            other => panic!("unexpected index {other:#?}"),
+        };
+        assert_eq!(actual_range_op, range_op);
+    }
 }
