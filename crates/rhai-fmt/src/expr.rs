@@ -13,7 +13,7 @@ use crate::{
     algorithm::Formatter,
     comments::{comments_in_expr, CommentInfo},
     source::needs_stmt_separator,
-    util::{break_count, ScopedStatic},
+    util::break_count,
 };
 
 impl<S: Write> Formatter<S> {
@@ -153,7 +153,7 @@ impl<S: Write> Formatter<S> {
 
             for (i, param) in param_list.params().enumerate() {
                 if let Some(ident) = param.ident_token() {
-                    self.word(ident.static_text())?;
+                    self.token_text(ident.text())?;
                 }
                 self.trailing_comma(i + 1 == count)?;
             }
@@ -180,7 +180,7 @@ impl<S: Write> Formatter<S> {
         }
         if let Some(alias) = expr.alias() {
             self.word(" as ")?;
-            self.word(alias.static_text())?;
+            self.token_text(alias.text())?;
         };
         Ok(())
     }
@@ -196,12 +196,12 @@ impl<S: Write> Formatter<S> {
                 ExportTarget::ExprConst(expr) => self.fmt_expr_const(expr)?,
                 ExportTarget::Ident(ident) => {
                     if let Some(ident) = ident.ident_token() {
-                        self.word(ident.static_text())?;
+                        self.token_text(ident.text())?;
                     }
 
                     if let Some(alias) = ident.alias() {
                         self.word(" as ")?;
-                        self.word(alias.static_text())?;
+                        self.token_text(alias.text())?;
                     }
                 }
             }
@@ -216,7 +216,7 @@ impl<S: Write> Formatter<S> {
         }
         self.word("fn ")?;
         if let Some(ident) = expr.ident_token() {
-            self.word(ident.static_text())?;
+            self.token_text(ident.text())?;
         }
         self.word("(")?;
         self.cbox(1);
@@ -226,7 +226,7 @@ impl<S: Write> Formatter<S> {
 
             for (i, param) in param_list.params().enumerate() {
                 if let Some(ident) = param.ident_token() {
-                    self.word(ident.static_text())?;
+                    self.token_text(ident.text())?;
                 }
                 self.trailing_comma(i + 1 == count)?;
             }
@@ -351,14 +351,14 @@ impl<S: Write> Formatter<S> {
             let ident_count = pat.idents().count();
 
             if ident_count == 1 {
-                self.word(pat.idents().next().unwrap().static_text())?;
+                self.token_text(pat.idents().next().unwrap().text())?;
             } else {
                 self.word("(")?;
                 for (i, ident) in pat.idents().enumerate() {
                     if i != 0 {
                         self.word(", ")?;
                     }
-                    self.word(ident.static_text())?;
+                    self.token_text(ident.text())?;
                 }
                 self.word(")")?;
             }
@@ -391,7 +391,7 @@ impl<S: Write> Formatter<S> {
 
             for (i, param) in param_list.params().enumerate() {
                 if let Some(ident) = param.ident_token() {
-                    self.word(ident.static_text())?;
+                    self.token_text(ident.text())?;
                 }
                 self.trailing_comma(i + 1 == count)?;
             }
@@ -481,7 +481,7 @@ impl<S: Write> Formatter<S> {
 
             self.ibox(0);
             if let Some(prop) = field.property() {
-                self.word(prop.static_text())?;
+                self.token_text(prop.text())?;
             }
 
             self.word(":")?;
@@ -606,7 +606,7 @@ impl<S: Write> Formatter<S> {
             self.break_before_op(op)?;
         }
         if let Some(op) = expr.op_token() {
-            self.word(op.static_text())?;
+            self.token_text(op.text())?;
         }
         if let Some(op) = expr.op_token().map(|t| t.kind()) {
             self.break_after_op(op)?;
@@ -632,7 +632,7 @@ impl<S: Write> Formatter<S> {
                     self.break_before_op(op)?;
                 }
                 if let Some(op) = expr.op_token() {
-                    self.word(op.static_text())?;
+                    self.token_text(op.text())?;
                 }
                 if let Some(op) = expr.op_token().map(|t| t.kind()) {
                     self.break_after_op(op)?;
@@ -684,7 +684,7 @@ impl<S: Write> Formatter<S> {
         expr: rhai_rowan::ast::ExprUnary,
     ) -> Result<(), io::Error> {
         if let Some(op) = expr.op_token() {
-            self.word(op.static_text())?;
+            self.token_text(op.text())?;
             if op.kind() == IDENT {
                 self.nbsp()?;
             }
@@ -698,7 +698,7 @@ impl<S: Write> Formatter<S> {
     pub(crate) fn fmt_expr_lit(&mut self, expr: rhai_rowan::ast::ExprLit) -> Result<(), io::Error> {
         if let Some(lit) = expr.lit() {
             if let Some(t) = lit.lit_token() {
-                self.word(t.static_text())?;
+                self.token_text(t.text())?;
             } else if let Some(template) = lit.lit_str_template() {
                 let segment_count = template.segments().count();
 
@@ -709,7 +709,7 @@ impl<S: Write> Formatter<S> {
                 for segment in template.segments() {
                     match segment {
                         LitStrTemplateSegment::LitStr(s) => {
-                            self.word(s.static_text())?;
+                            self.token_text(s.text())?;
                         }
                         LitStrTemplateSegment::Interpolation(interpolation) => {
                             let count = interpolation.statements().count();
@@ -762,7 +762,7 @@ impl<S: Write> Formatter<S> {
         expr: rhai_rowan::ast::ExprIdent,
     ) -> Result<(), io::Error> {
         if let Some(t) = expr.ident_token() {
-            self.word(t.static_text())?;
+            self.token_text(t.text())?;
         };
         Ok(())
     }
@@ -784,7 +784,7 @@ impl<S: Write> Formatter<S> {
             self.comments_after_child(&syntax, KW_CONST)?;
 
             if let Some(ident) = expr.ident_token() {
-                self.word(ident.static_text())?;
+                self.token_text(ident.text())?;
                 self.comments_after_child(&syntax, IDENT)?;
             }
             self.end();
@@ -800,7 +800,7 @@ impl<S: Write> Formatter<S> {
             self.comments_after_child(&syntax, KW_CONST)?;
 
             if let Some(ident) = expr.ident_token() {
-                self.word(ident.static_text())?;
+                self.token_text(ident.text())?;
                 self.comments_after_child(&syntax, IDENT)?;
             }
             self.end();
@@ -833,7 +833,7 @@ impl<S: Write> Formatter<S> {
             }
 
             if let Some(ident) = expr.ident_token() {
-                self.word(ident.static_text())?;
+                self.token_text(ident.text())?;
                 self.comments_after_child(&syntax, IDENT)?;
             }
             self.end();
@@ -850,7 +850,7 @@ impl<S: Write> Formatter<S> {
             self.comments_after_child(&syntax, KW_LET)?;
 
             if let Some(ident) = expr.ident_token() {
-                self.word(ident.static_text())?;
+                self.token_text(ident.text())?;
                 self.comments_after_child(&syntax, IDENT)?;
             }
             self.end();

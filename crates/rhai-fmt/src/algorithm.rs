@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 use crate::{ring::RingBuffer, Options};
 use std::{
+    borrow::Cow,
     cmp,
     collections::VecDeque,
     io::{self, Write},
@@ -34,7 +35,7 @@ pub struct BeginToken {
 
 #[derive(Clone)]
 pub enum Token {
-    String(&'static str),
+    String(Cow<'static, str>),
     Break(BreakToken),
     Begin(BeginToken),
     End,
@@ -173,9 +174,9 @@ impl<W: Write> Formatter<W> {
         self.right_total += token.blank_space as isize;
     }
 
-    pub(crate) fn scan_string(&mut self, string: &'static str) -> io::Result<()> {
+    pub(crate) fn scan_string(&mut self, string: Cow<'static, str>) -> io::Result<()> {
         if self.scan_stack.is_empty() {
-            self.print_string(string)?;
+            self.print_string(&string)?;
         } else {
             let len = string.len() as isize;
             self.buf.push(BufEntry {
@@ -209,7 +210,7 @@ impl<W: Write> Formatter<W> {
                             let actual_width = entry.size + self.right_total;
                             if actual_width > max {
                                 self.buf.push(BufEntry {
-                                    token: Token::String(""),
+                                    token: Token::String("".into()),
                                     size: SIZE_INFINITY,
                                 });
                                 self.right_total += SIZE_INFINITY;
@@ -250,7 +251,7 @@ impl<W: Write> Formatter<W> {
             match left.token {
                 Token::String(string) => {
                     self.left_total += left.size;
-                    self.print_string(string)?;
+                    self.print_string(&string)?;
                 }
                 Token::Break(token) => {
                     self.left_total += token.blank_space as isize;
@@ -355,7 +356,7 @@ impl<W: Write> Formatter<W> {
         Ok(())
     }
 
-    fn print_string(&mut self, string: &'static str) -> io::Result<()> {
+    fn print_string(&mut self, string: &str) -> io::Result<()> {
         self.print_indent()?;
         self.out.write_all(string.as_bytes())?;
         self.space -= string.len() as isize;

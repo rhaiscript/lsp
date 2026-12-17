@@ -23,8 +23,7 @@ use test_case::test_case;
 #[test_case("primes", include_str!("../../../testdata/valid/primes.rhai"))]
 #[test_case("speed_test", include_str!("../../../testdata/valid/speed_test.rhai"))]
 #[test_case("string", include_str!("../../../testdata/valid/string.rhai"))]
-// FIXME: the snapshot for this randomly fails. (#102)
-// #[test_case("strings_map", include_str!("../../../testdata/valid/strings_map.rhai"))]
+#[test_case("strings_map", include_str!("../../../testdata/valid/strings_map.rhai"))]
 #[test_case("switch", include_str!("../../../testdata/valid/switch.rhai"))]
 #[test_case("while", include_str!("../../../testdata/valid/while.rhai"))]
 #[test_case("char", include_str!("../../../testdata/valid/char.rhai"))]
@@ -40,5 +39,16 @@ fn format(name: &str, src: &str) {
         {
             insta::assert_snapshot!(formatted);
         }
+    );
+}
+
+#[test]
+fn preserves_buffered_text_at_end_of_input() {
+    let input = r#"play("Bell", [1, 2, 3]);"#;
+    let formatted = rhai_fmt::format_source(input, Default::default());
+    assert_eq!(formatted.trim_end(), input);
+    assert_eq!(
+        rhai_fmt::format_source(&formatted, Default::default()),
+        formatted
     );
 }

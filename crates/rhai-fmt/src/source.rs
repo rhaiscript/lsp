@@ -6,14 +6,14 @@ use rhai_rowan::{
     T,
 };
 
-use crate::{algorithm::Formatter, util::ScopedStatic};
+use crate::algorithm::Formatter;
 
 impl<S: Write> Formatter<S> {
     pub(crate) fn fmt_rhai(&mut self, rhai: Rhai) -> io::Result<()> {
         self.cbox(0);
 
         if let Some(t) = rhai.shebang_token() {
-            self.word(t.static_text())?;
+            self.token_text(t.text())?;
             // No hardbreak required here, as we should
             // already have whitespace in the file.
         }
