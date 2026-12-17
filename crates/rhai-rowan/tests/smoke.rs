@@ -136,3 +136,25 @@ fn parse_ambiguous_integer_field_access() {
     parser.execute(parse_expr);
     assert!(parser.finish().errors.is_empty());
 }
+
+#[test_case(r#""say \"hello\"""#)]
+#[test_case(r#""trailing \\""#)]
+#[test_case(r#""backslash and quote \\\" here""#)]
+#[test_case(r#""doubled ""quote"" here""#)]
+fn string_escapes(literal: &str) {
+    let source = format!("let s = {literal};");
+    let parse = Parser::new(&source).parse_script();
+    assert!(parse.errors.is_empty(), "{:#?}", parse.errors);
+    let tree = parse.into_syntax();
+    let token = tree
+        .descendants_with_tokens()
+        .find(|t| t.kind() == LIT_STR)
+        .unwrap();
+    assert_eq!(token.to_string(), literal);
+}
+
+#[test]
+fn escaped_quote_does_not_terminate_string() {
+    let parse = Parser::new(r#"let s = "unfinished\""#).parse_script();
+    assert!(!parse.errors.is_empty());
+}
