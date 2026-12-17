@@ -177,11 +177,32 @@ fn test_expression_parses_correctly() {
         .expect("an item")
         .expr()
         .expect("an expression");
-    // Unary(!inside)
+    // Unary(!, inside), not `!in` followed by `side`
     let Expr::Unary(unary) = expr else {
         panic!("expected a express unary, got {expr:#?}");
     };
-    assert_eq!(unary.syntax().text(), "!inside");
+    assert_eq!(unary.op_token().unwrap().kind(), rhai_rowan::syntax::SyntaxKind::OP_NOT);
+    assert_eq!(expr_ident_text(unary.expr()).as_deref(), Some("inside"));
+}
+
+#[test]
+#[ignore = "rhai-rowan has no `!in` operator token"]
+fn test_not_in_operator() {
+    let script = "a !in b";
+    let parse = Parser::new(script).parse_script();
+    assert!(parse.errors.is_empty(), "{:#?}", parse);
+    if let Err(err) = rhai::Engine::new().compile(script) {
+        panic!("not valid Rhai: {err}");
+    }
+    let rhai = Rhai::cast(parse.into_syntax()).unwrap();
+    let expr = rhai.statements().next().unwrap().item().unwrap().expr().unwrap();
+    // Binary(a, !in, b): `!in` is one operator token
+    let Expr::Binary(binary) = expr else {
+        panic!("expected a expression binary, got {expr:#?}");
+    };
+    assert_eq!(binary.op_token().unwrap().text(), "!in");
+    assert_eq!(expr_ident_text(binary.lhs()).as_deref(), Some("a"));
+    assert_eq!(expr_ident_text(binary.rhs()).as_deref(), Some("b"));
 }
 
 #[test]
