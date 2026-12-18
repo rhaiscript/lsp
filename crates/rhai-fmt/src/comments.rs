@@ -27,10 +27,7 @@ use rhai_rowan::syntax::{
 };
 use rowan::Direction;
 
-use crate::{
-    algorithm::Formatter,
-    util::{break_count, ScopedStatic},
-};
+use crate::{algorithm::Formatter, util::break_count};
 use std::io::{self, Write};
 
 impl<W: Write> Formatter<W> {
@@ -64,7 +61,7 @@ impl<W: Write> Formatter<W> {
         for ws_or_comment in ws_and_comments {
             match ws_or_comment.kind() {
                 COMMENT_BLOCK | COMMENT_LINE => {
-                    self.word(ws_or_comment.static_text().trim_end())?;
+                    self.token_text(ws_or_comment.text().trim_end())?;
                     info.comment_added = true;
                     info.hardbreak_end = false;
                 }
@@ -104,13 +101,13 @@ impl<W: Write> Formatter<W> {
                 if let Some(c) = ws_and_comments.next() {
                     if c.kind() != WHITESPACE {
                         self.nbsp()?;
-                        self.word(c.static_text().trim())?;
+                        self.token_text(c.text().trim())?;
                         info.comment_added = true;
                     }
                 }
             } else {
                 self.nbsp()?;
-                self.word(t.static_text().trim())?;
+                self.token_text(t.text().trim())?;
                 info.comment_added = true;
             }
         }
@@ -166,7 +163,7 @@ impl<W: Write> Formatter<W> {
         for ws_or_comment in ws_and_comments {
             match ws_or_comment.kind() {
                 COMMENT_BLOCK | COMMENT_LINE => {
-                    self.word(ws_or_comment.static_text().trim_end())?;
+                    self.token_text(ws_or_comment.text().trim_end())?;
                     info.hardbreak_end = false;
                 }
                 WHITESPACE => {
@@ -201,12 +198,12 @@ impl<W: Write> Formatter<W> {
             first = false;
             match comment.kind() {
                 COMMENT_LINE => {
-                    self.word(comment.static_text().trim_end())?;
+                    self.token_text(comment.text().trim_end())?;
                     self.hardbreak();
                     hardbreak_last = true;
                 }
                 COMMENT_BLOCK => {
-                    self.word(comment.static_text().trim_end())?;
+                    self.token_text(comment.text().trim_end())?;
                 }
                 _ => unreachable!(),
             }
@@ -231,11 +228,11 @@ impl<W: Write> Formatter<W> {
             self.space();
             match comment.kind() {
                 COMMENT_LINE => {
-                    self.word(comment.static_text().trim_end())?;
+                    self.token_text(comment.text().trim_end())?;
                     self.hardbreak();
                 }
                 COMMENT_BLOCK => {
-                    self.word(comment.static_text().trim_end())?;
+                    self.token_text(comment.text().trim_end())?;
                 }
                 _ => unreachable!(),
             }
@@ -271,11 +268,11 @@ impl<W: Write> Formatter<W> {
             first = false;
             match comment.kind() {
                 COMMENT_LINE => {
-                    self.word(comment.static_text().trim_end())?;
+                    self.token_text(comment.text().trim_end())?;
                     self.hardbreak();
                 }
                 COMMENT_BLOCK => {
-                    self.word(comment.static_text().trim_end())?;
+                    self.token_text(comment.text().trim_end())?;
                     self.space();
                 }
                 _ => unreachable!(),
@@ -306,7 +303,7 @@ impl<W: Write> Formatter<W> {
         let count = comments_before.len();
 
         for comment in comments_before {
-            self.word(comment.static_text().trim())?;
+            self.token_text(comment.text().trim())?;
             self.hardbreak();
         }
 
@@ -329,7 +326,7 @@ impl<W: Write> Formatter<W> {
         let count = comments_after.len();
 
         for comment in comments_after {
-            self.word(comment.static_text().trim())?;
+            self.token_text(comment.text().trim())?;
             self.hardbreak();
         }
 

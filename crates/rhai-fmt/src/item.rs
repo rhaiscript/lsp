@@ -2,7 +2,7 @@ use std::io::{self, Write};
 
 use rhai_rowan::ast::{AstNode, Item, Stmt};
 
-use crate::{algorithm::Formatter, util::ScopedStatic};
+use crate::algorithm::Formatter;
 
 impl<S: Write> Formatter<S> {
     pub(crate) fn fmt_stmt(&mut self, stmt: Stmt) -> io::Result<()> {
@@ -31,7 +31,7 @@ impl<S: Write> Formatter<S> {
     pub(crate) fn fmt_doc(&mut self, doc: rhai_rowan::ast::Doc) -> Result<(), io::Error> {
         let syntax = doc.syntax();
         if let Some(t) = doc.token() {
-            self.word(t.static_text().trim_end())?;
+            self.token_text(t.text().trim_end())?;
             self.comment_same_line_after(&syntax)?;
             self.standalone_comments_after(&syntax, false)?;
             self.hardbreak();

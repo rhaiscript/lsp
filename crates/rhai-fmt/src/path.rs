@@ -2,7 +2,7 @@ use std::io::{self, Write};
 
 use rhai_rowan::ast::Path;
 
-use crate::{algorithm::Formatter, util::ScopedStatic};
+use crate::algorithm::Formatter;
 
 impl<S: Write> Formatter<S> {
     pub(crate) fn fmt_path(&mut self, path: Path) -> io::Result<()> {
@@ -13,7 +13,7 @@ impl<S: Write> Formatter<S> {
             }
             first = false;
 
-            self.word(segment.static_text())?;
+            self.token_text(segment.text())?;
         }
         Ok(())
     }

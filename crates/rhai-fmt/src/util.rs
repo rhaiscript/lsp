@@ -3,10 +3,7 @@ use rhai_rowan::syntax::{SyntaxKind::*, SyntaxNode, SyntaxToken};
 use rowan::Direction;
 
 use crate::algorithm::{self, BeginToken, BreakToken, Breaks, Formatter};
-use std::{
-    io::{self, Write},
-    mem,
-};
+use std::io::{self, Write};
 
 impl<W: Write> Formatter<W> {
     pub(crate) fn ibox(&mut self, indent: isize) {
@@ -28,7 +25,12 @@ impl<W: Write> Formatter<W> {
     }
 
     pub(crate) fn word(&mut self, wrd: &'static str) -> io::Result<()> {
-        self.scan_string(wrd)
+        self.scan_string(wrd.into())
+    }
+
+    // The syntax tree may be dropped before the last buffered line is printed.
+    pub(crate) fn token_text(&mut self, text: &str) -> io::Result<()> {
+        self.scan_string(text.to_owned().into())
     }
 
     fn spaces(&mut self, n: usize) {
@@ -110,18 +112,6 @@ impl<W: Write> Formatter<W> {
             never_break: true,
             ..BreakToken::default()
         });
-    }
-}
-
-pub(crate) trait ScopedStatic {
-    fn static_text(&self) -> &'static str;
-}
-
-impl ScopedStatic for SyntaxToken {
-    fn static_text(&self) -> &'static str {
-        // SAFETY: we guarantee that the syntax token
-        // outlives the formatting process.
-        unsafe { mem::transmute(self.text()) }
     }
 }
 

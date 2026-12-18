@@ -528,28 +528,25 @@ impl<'source> Iterator for Lexer<'source> {
 }
 
 fn lex_str(lex: &mut LogosLexer<SyntaxKind>) -> Option<()> {
-    let mut escaped = false;
-    let mut last_char = 0_u8;
-
-    for (i, b) in lex.remainder().bytes().enumerate() {
-        if !escaped && last_char == b'"' {
-            if b != b'"' {
-                lex.bump(i);
+    let mut bytes = lex.remainder().bytes().enumerate().peekable();
+    while let Some((i, byte)) = bytes.next() {
+        match byte {
+            // Consume escapes in pairs so an even run of backslashes leaves
+            // the following quote free to terminate the string.
+            b'\\' => {
+                bytes.next()?;
+            }
+            b'"' if matches!(bytes.peek(), Some((_, b'"'))) => {
+                bytes.next();
+            }
+            b'"' => {
+                lex.bump(i + 1);
                 return Some(());
             }
-            last_char = 0_u8;
-        } else {
-            escaped = b == b'\\';
-            last_char = b;
+            _ => {}
         }
     }
-
-    if last_char == b'"' {
-        lex.bump(lex.remainder().bytes().len());
-        Some(())
-    } else {
-        None
-    }
+    None
 }
 
 // multi-line comments ending with "*/" have to be manually parsed

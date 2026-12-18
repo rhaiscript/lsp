@@ -5,7 +5,7 @@ use rhai_rowan::{
     syntax::{SyntaxElement, SyntaxKind::*},
 };
 
-use crate::{algorithm::Formatter, util::ScopedStatic};
+use crate::algorithm::Formatter;
 
 impl<S: Write> Formatter<S> {
     #[allow(clippy::missing_panics_doc)]
@@ -23,7 +23,7 @@ impl<S: Write> Formatter<S> {
                     COMMENT_BLOCK | COMMENT_LINE | COMMENT_BLOCK_DOC | COMMENT_LINE_DOC | SHEBANG
                 ) =>
             {
-                self.word(t.static_text())?;
+                self.token_text(t.text())?;
                 self.hardbreak();
                 return Ok(());
             }
